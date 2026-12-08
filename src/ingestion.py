@@ -62,3 +62,16 @@ def ingest_file(path: Path) -> int:
     ids = [_stable_chunk_id(path, chunk, i) for i, chunk in enumerate(chunks)]
     get_vector_store().add_documents(chunks, ids=ids)
     return len(chunks)
+
+def ingest_directory(directory: Path) -> int:
+    total = 0
+    if not directory.exists():
+        return 0
+    for path in sorted(directory.iterdir()):
+        if path.is_file() and path.suffix.lower() in SUPPORTED:
+            total += ingest_file(path)
+    return total
+
+
+def namespace() -> str:
+    return get_settings().pinecone_namespace
