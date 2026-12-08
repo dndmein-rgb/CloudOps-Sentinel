@@ -15,9 +15,7 @@ SUPPORTED = {".pdf", ".txt", ".md", ".docx"}
 def _load_docx(path: Path) -> list[Document]:
     doc = DocxDocument(str(path))
     text = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
-    return [
-        Document(page_content=text, metadata={"source": str(path), "title": path.name})
-    ]
+    return [Document(page_content=text, metadata={"source": str(path), "title": path.name})]
 
 
 def load_file(path: Path) -> list[Document]:
@@ -46,7 +44,7 @@ def _stable_chunk_id(path: Path, chunk: Document, position: int) -> str:
     return f"{safe_stem}-{position}-{digest}"
 
 
-def ingest_file(path: Path) -> int:
+def _prepare_chunks(path: Path) -> tuple[list[Document], list[str]]:
     docs = load_file(path)
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=800,
@@ -54,23 +52,21 @@ def ingest_file(path: Path) -> int:
         separators=["\n\n", "\n", ". ", " ", ""],
     )
     chunks = splitter.split_documents(docs)
-
+    kb = get_settings().pinecone_namespace
     for i, chunk in enumerate(chunks):
         chunk.metadata["chunk_index"] = i
-        chunk.metadata["knowledge_base"] = get_settings().pinecone_namespace
-
+        chunk.metadata["knowledge_base"] = kb
     ids = [_stable_chunk_id(path, chunk, i) for i, chunk in enumerate(chunks)]
-    get_vector_store().add_documents(chunks, ids=ids)
-    return len(chunks)
+    return chunks, ids
 
-def ingest_directory(directory: Path) -> int:
-    total = 0
-    if not directory.exists():
-        return 0
-    for path in sorted(directory.iterdir()):
-        if path.is_file() and path.suffix.lower() in SUPPORTED:
-            total += ingest_file(path)
-    return total
+
+def index_file(path: Path) -> list[str]:
+    """Split, embed, and upsert a file. Returns the vector IDs written."""
+    chunks, ids = _prepare_chunks(path)
+    if not chunks:
+        return []
+    get_vector_store().add_documents(chunks, ids=ids)
+    return ids
 
 
 def namespace() -> str:

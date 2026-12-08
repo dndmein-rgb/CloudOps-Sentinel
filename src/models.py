@@ -26,9 +26,5 @@ class ChatResponse(BaseModel):
     trace: list[str] = []
     thread_id: str
     memory_turns: int = 0
-
-
-class UploadResponse(BaseModel):
-    filename: str
-    chunks_indexed: int
-    namespace: str
+    latency_ms: int | None = None
+    audit_id: int | None = None
