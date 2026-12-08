@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 
 load_dotenv()
 
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class Settings(BaseModel):
     
-    google_api_key: str = os.getenv("GOOGLE_API_KEY", "")
+    google_api_key: SecretStr = SecretStr(os.getenv("GOOGLE_API_KEY", ""))
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "text-embedding-3-large")
     embedding_dimension: int = int(os.getenv("EMBEDDING_DIMENSION", "3072"))
